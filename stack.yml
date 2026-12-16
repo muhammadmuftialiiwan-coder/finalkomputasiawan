@@ -1,0 +1,44 @@
+version: "3.8"
+
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword123
+      MYSQL_DATABASE: elearning_db
+      MYSQL_USER: lms_user
+      MYSQL_PASSWORD: lms_pass123
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - lms_overlay
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.role == storage
+      restart_policy:
+        condition: on-failure
+
+  portal:
+    image: 60200124162/elearning-portal:v1
+    ports:
+      - "4000:80"
+    networks:
+      - lms_overlay
+    depends_on:
+      - db
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 1
+        delay: 5s
+      restart_policy:
+        condition: on-failure
+
+volumes:
+  db_data:
+
+networks:
+  lms_overlay:
+    external: true
